@@ -1,0 +1,506 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Portfolio // Player 1 Ready</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Import the specific pixel font for an arcade feel, PLUS the console font for the display */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+        
+        /* 1. Base Styles and Font Fallback */
+        body {
+            /* Fallback font for body text which is hard to read in pure pixel font */
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* 2. Custom button base style */
+        .arcade-btn {
+            @apply font-arcade tracking-widest inline-flex items-center justify-center px-6 py-3 text-sm border-4 rounded-lg transition duration-150 ease-in-out;
+        }
+
+        /* 3. Neon Text Glow (only on text) */
+        .neon-text-cyan {
+            text-shadow: 0 0 5px rgba(51, 255, 255, 0.5), 0 0 10px rgba(51, 255, 255, 0.5);
+        }
+        .neon-text-pink {
+            text-shadow: 0 0 5px rgba(255, 51, 161, 0.5), 0 0 10px rgba(255, 51, 161, 0.5);
+        }
+        .neon-text-orange {
+            text-shadow: 0 0 5px rgba(255, 128, 51, 0.5), 0 0 10px rgba(255, 128, 51, 0.5);
+        }
+
+        /* === UPDATED: Calculator/LED Display Style for High Score === */
+        .calculator-display {
+            background-color: #111; /* Dark background */
+            color: #FF8033; /* Use arcade-orange for LED text color */
+            border: 2px solid #6D3D52; /* Darker border, closer to cabinet color */
+            padding: 0.35rem 0.6rem; 
+            border-radius: 4px;
+            box-shadow: 
+                inset 0 0 8px rgba(0, 0, 0, 0.9), 
+                0 0 15px rgba(255, 128, 51, 0.6); /* Stronger orange outer glow */
+            letter-spacing: 0.1em; /* Adjusted spacing for VT323 */
+            
+            /* Use VT323 for straight, digital lines */
+            font-family: 'VT323', monospace; 
+            font-size: 2.25rem; /* Significantly larger text */
+            line-height: 1; /* Tight vertical spacing */
+            
+            /* Enhanced LED look using multiple, sharp shadows to simulate segment glow */
+            text-shadow: 
+                0 0 5px #FF8033, 
+                0 0 10px #FF8033,
+                0 0 20px rgba(255, 128, 51, 0.8);
+        }
+        
+        /* === ARCADE CABINET STYLING === */
+        
+        /* Main Cabinet Container - Centered and constrained, using the image's overall color */
+        #arcade-container {
+            max-width: 1200px; /* Increased max width for better screen fit */
+            width: 95%; /* Ensures it fills most of the viewport */
+            min-height: 95vh;
+            margin: 1rem auto;
+            /* Cabinet body color (faded orange/pink tone from the image) */
+            background-color: #8C4D61; 
+            border: 15px solid #4C2631; /* Dark outer bezel/border */
+            border-radius: 20px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            
+            /* Removed image-rendering: pixelated; from here so logos are crisp */
+        }
+        
+        /* Top Marquee/Header Display - Darker blue/black area */
+        #cabinet-top {
+            background: #1C1935;
+            padding: 1.5rem 1rem;
+            border-bottom: 8px solid #3B3860;
+            text-align: center;
+        }
+
+        /* Wrapper for screen and side buttons */
+        #screen-bezel-wrapper {
+            display: flex;
+            padding: 10px 15px; /* Padding for the inner pink bezel */
+            background-color: #A36B82; /* Pink/Beige layer from the image */
+            border-top: 5px solid #6D3D52;
+            border-bottom: 5px solid #6D3D52;
+        }
+        
+        /* Screen Wrapper - Holds all scrollable content */
+        #screen-wrapper {
+            background-color: #0d0e12; /* Dark screen color */
+            flex-grow: 1;
+            /* Inner screen bezel with orange/teal bars */
+            border-top: 8px solid #FF8033;
+            border-bottom: 8px solid #33FFFF; 
+            border-left: 5px solid #FF8033;
+            border-right: 5px solid #33FFFF;
+            
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7), 0 0 50px rgba(51, 255, 255, 0.2); /* Screen glow */
+            height: 75vh; /* Slightly increased height for better screen use */
+            overflow-y: auto; 
+            position: relative;
+        }
+        
+        /* CRT Scanline Effect (Applied only to the scrollable screen) */
+        #screen-wrapper::after {
+            /* ... (same as before) ... */
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.15; 
+            background: repeating-linear-gradient(
+                180deg, 
+                rgba(0,0,0,0.5) 0px, 
+                rgba(0,0,0,0.5) 1px, 
+                transparent 1px, 
+                transparent 2px
+            );
+            z-index: 10;
+        }
+
+        /* Side Button Bar Styling - Still defined but not used in HTML */
+        .side-buttons {
+            width: 70px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+            margin: 0 5px;
+        }
+        
+        /* Individual side buttons */
+        .side-btn {
+            @apply p-2 rounded-lg text-xs font-arcade text-center border-2 shadow-lg cursor-pointer transition;
+        }
+        
+        /* Control Panel/Bottom Section - Matching the pink/beige color */
+        #control-panel {
+            background-color: #8C4D61;
+            padding: 2.5rem 1rem;
+            border-top: 10px solid #6D3D52;
+            display: flex;
+            justify-content: center; 
+            align-items: center;
+            gap: 2rem;
+            flex-shrink: 0; 
+        }
+        
+        /* Joystick / Button Styles to match the image */
+        .joystick-base {
+            width: 80px;
+            height: 80px;
+            background-color: #333;
+            border-radius: 50%;
+            border: 5px solid #111;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .joystick-knob {
+            width: 30px;
+            height: 30px;
+            background-color: #FF33A1;
+            border-radius: 50%;
+            border: 3px solid #111;
+            box-shadow: 0 0 10px #FF33A1;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s, box-shadow 0.1s; /* Added transition for smooth press */
+        }
+        
+        /* MAKE JOYSTICK KNOB CLICKABLE/DEPRESSIBLE */
+        .joystick-knob:active {
+            transform: translate(-50%, -40%); /* Move up slightly to simulate pressing forward/in */
+            box-shadow: 0 0 5px #FF33A1; /* Reduced glow on press */
+        }
+
+        /* Large Action Buttons (PROJECTS & ACHIEVEMENTS) */
+        .action-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid #111;
+            box-shadow: 0 0 15px rgba(51, 255, 255, 0.8);
+            cursor: pointer;
+            transition: transform 0.1s;
+            /* Added flex properties for content */
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        
+        /* Small Action Buttons (HOME & EDUCATION) */
+        .nav-action-button {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 4px solid #111;
+            box-shadow: 0 0 10px rgba(167, 255, 51, 0.8); /* Base shadow */
+            cursor: pointer;
+            transition: transform 0.1s;
+            /* Added flex properties for content */
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        
+        /* KEEP ACTION BUTTON DEPRESSION for all buttons */
+        .action-button:active, .nav-action-button:active {
+            transform: translateY(4px); /* Increased depression for more satisfying click */
+        }
+        
+        /* Responsive adjustments for mobile */
+        @media (max-width: 768px) {
+            #arcade-container {
+                margin: 0;
+                max-width: 100%;
+                border-radius: 0;
+                border: none;
+            }
+            #screen-wrapper {
+                height: 80vh;
+            }
+            .side-buttons {
+                display: none; /* Hide side buttons on small screens */
+            }
+            #screen-bezel-wrapper {
+                padding: 10px 5px;
+            }
+            #control-panel {
+                gap: 1rem;
+                padding: 1.5rem 0.5rem;
+            }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arcade: ['"Press Start 2P"', 'cursive'],
+                    },
+                    colors: {
+                        'neon-pink': '#FF33A1', 
+                        'neon-cyan': '#33FFFF', 
+                        'neon-green': '#A7FF33', 
+                        'arcade-orange': '#FF8033', // New color based on image
+                    },
+                    boxShadow: {
+                        'neon-cyan': '0 0 10px #33FFFF, 0 0 20px #33FFFF, 0 0 40px rgba(51, 255, 255, 0.7)',
+                        'neon-pink': '0 0 10px #FF33A1, 0 0 20px #FF33A1, 0 0 40px rgba(255, 51, 161, 0.7)',
+                        'neon-green': '0 0 10px #A7FF33, 0 0 20px #A7FF33, 0 0 40px rgba(167, 255, 51, 0.7)',
+                        'shadow-arcade-orange': '0 0 10px #FF8033, 0 0 20px #FF8033, 0 0 40px rgba(255, 128, 51, 0.7)', // Added orange shadow
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-neon-green antialiased">
+    
+    <div id="arcade-container">
+        
+        <div id="cabinet-top">
+            <div class="bg-black border-4 border-arcade-orange p-3 mb-4 flex justify-between items-center shadow-2xl">
+                <p class="font-arcade text-lg text-arcade-orange neon-text-orange flex items-center">
+                    HIGH SCORE:
+                    <span class="calculator-display ml-2">8008135</span>
+                </p>
+                <p class="font-arcade text-lg text-neon-cyan neon-text-cyan">PLAYER: SHINE</p>
+            </div>
+            
+            <h2 class="text-3xl font-arcade text-neon-cyan neon-text-cyan tracking-wider">
+                <span class="text-neon-pink neon-text-pink">[ UNIFORMFOX ]</span>
+            </h2>
+        </div>
+        
+        <div id="screen-bezel-wrapper">
+            
+            <div id="screen-wrapper">
+
+                <header class="bg-gray-900/90 backdrop-blur-sm border-b-4 border-neon-cyan shadow-md">
+                    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                        <h1 class="text-xl font-arcade text-neon-pink neon-text-pink">PLAYER 1: SHINE</h1>
+                        <nav class="space-x-4 font-arcade text-sm">
+                            <a href="#home" class="text-neon-cyan hover:text-neon-pink transition neon-text-cyan">01: HOME</a>
+                            <a href="#education" class="text-neon-cyan hover:text-neon-pink transition hidden sm:inline-block neon-text-cyan">02: EDU</a>
+                            <a href="#achievements" class="text-neon-cyan hover:text-neon-pink transition neon-text-cyan">03: CERT</a>
+                            <a href="#projects" class="text-neon-cyan hover:text-neon-pink transition neon-text-cyan">04: PRO</a>
+                            <a href="#contact" class="text-neon-cyan hover:text-neon-pink transition neon-text-cyan">05: CNCT</a>
+                        </nav>
+                    </div>
+                </header>
+
+                <main class="min-h-[100%]">
+                    <section id="hero" class="pt-10 pb-16 md:pt-16 md:pb-24 text-center border-b-8 border-gray-800">
+                        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="mx-auto h-28 w-28 p-1 rounded-full border-4 border-neon-cyan shadow-neon-cyan mb-6 bg-gray-900 flex items-center justify-center">
+                                <span class="text-7xl text-neon-cyan neon-text-cyan leading-none font-arcade">★</span>
+                            </div>
+            
+                            <h2 class="text-4xl md:text-5xl font-arcade tracking-tighter mb-4 text-neon-cyan neon-text-cyan">
+                                >> ASPIRING IDIOT <<
+                            </h2>
+                            <p class="mt-4 text-lg text-neon-green max-w-2xl mx-auto border-4 border-dashed border-neon-green p-4 rounded-xl shadow-lg">
+                                I am a first-semester student at Rajagiri School of Engineering & Technology, studying Artificial Intelligence and Data Science. I'm eager to learn C, C++, Java, and Python, though my current talents are primarily in advanced napping and the art of creative procrastination. Hiring me would be a bold, perhaps even reckless, act of corporate philanthropy, as I'm more of a liability than a help. To even approach productivity, I require a minimum of seven managers, each dedicated to a different aspect of my motivation (e.g., the snack manager, the existential dread manager, the "did you remember to breathe?" manager).
+                            </p>
+            
+                            <div class="mt-12 flex justify-center space-x-6">
+                                <a href="#contact" class="arcade-btn bg-gray-900 text-neon-cyan border-neon-cyan shadow-neon-cyan hover:bg-neon-cyan hover:text-gray-900 hover:shadow-none focus:outline-none focus:ring-4 focus:ring-neon-cyan focus:ring-offset-2 focus:ring-offset-gray-900">
+                                    START GAME
+                                </a>
+                                <a href="https://linkedin.com/in/shine" target="_blank" class="arcade-btn bg-gray-900 text-neon-pink border-neon-pink shadow-neon-pink hover:bg-neon-pink hover:text-gray-900 hover:shadow-none focus:outline-none focus:ring-4 focus:ring-neon-pink focus:ring-offset-2 focus:ring-offset-gray-900">
+                                    LINK UP
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+            
+                    <section id="home" class="py-16 bg-gray-900">
+                        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <h3 class="text-3xl font-arcade text-center mb-12 text-neon-pink neon-text-pink">:: 01: HOME BASE ::</h3>
+                            <div class="max-w-3xl mx-auto text-lg space-y-6 text-neon-green border-4 border-double border-neon-green p-6 rounded-xl bg-gray-800/50 shadow-inner shadow-neon-green/30">
+                                <p>
+                                    I am a first-semester student at Rajagiri School of Engineering & Technology, studying Artificial Intelligence and Data Science. I'm eager to learn C, C++, Java, and Python, though my current talents are primarily in advanced napping and the art of creative procrastination.
+                                </p>
+                                <p>
+                                    Hiring me would be a bold, perhaps even reckless, act of corporate philanthropy, as I'm more of a liability than a help. To even approach productivity, I require a minimum of seven managers, each dedicated to a different aspect of my motivation (e.g., the snack manager, the existential dread manager, the "did you remember to breathe?" manager).
+                                </p>
+                                </div>
+                        </div>
+                    </section>
+            
+                    <section id="education" class="py-16 border-t-8 border-gray-800">
+                        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <h3 class="text-3xl font-arcade text-center mb-12 text-neon-cyan neon-text-cyan">:: 02: EDUCATION LOG ::</h3>
+                            <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            
+                                <div class="bg-gray-900 p-6 rounded-xl border-4 border-neon-cyan shadow-neon-cyan text-center hover:bg-gray-800 transition duration-300 flex flex-col items-center">
+                                    <img 
+                                        src="assets/rset logo.webp" 
+                                        alt="Rajagiri School of Engineering & Technology Logo" 
+                                        class="w-32 h-auto mb-4 p-2 bg-white rounded-lg"
+                                        onerror="this.onerror=null; this.src='https://placehold.co/128x128/1C1935/33FFFF?text=RSET';"
+                                    >
+                                    <h4 class="text-xl font-arcade mb-3 text-neon-cyan">RAJAGIRI SCHOOL OF ENGINEERING & TECHNOLOGY</h4>
+                                    <p class="text-gray-300 text-sm">
+                                        First Semester | Artificial Intelligence and Data Science
+                                    </p>
+                                </div>
+            
+                                <div class="bg-gray-900 p-6 rounded-xl border-4 border-neon-pink shadow-neon-pink text-center hover:bg-gray-800 transition duration-300 flex flex-col items-center">
+                                    <img 
+                                        src="assets/Gaes logo.webp" 
+                                        alt="Gulf Asian English School Logo" 
+                                        class="w-32 h-auto mb-4 p-2 bg-white rounded-lg"
+                                        onerror="this.onerror=null; this.src='https://placehold.co/128x128/1C1935/FF33A1?text=GAES';"
+                                    >
+                                    <h4 class="text-xl font-arcade mb-3 text-neon-pink">GULF ASIAN ENGLISH SCHOOL</h4>
+                                    <p class="text-gray-300 text-sm">
+                                        High School Diploma | 2024 Graduate
+                                    </p>
+                                </div>
+            
+                            </div>
+                        </div>
+                    </section>
+            
+                    <section id="achievements" class="py-16 bg-gray-900 border-t-8 border-gray-800">
+                        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <h3 class="text-3xl font-arcade text-center mb-12 text-neon-pink neon-text-pink">:: 03: ACHIEVEMENTS & CERTS ::</h3>
+            
+                            <div class="grid md:grid-cols-1 gap-8 max-w-2xl mx-auto">
+            
+                                <div class="bg-gray-900 p-6 rounded-xl border-4 border-neon-cyan shadow-neon-cyan hover:shadow-neon-cyan/80 transition duration-300">
+                                    <h4 class="text-xl font-arcade mb-3 text-neon-cyan">GOOGLE CLOUD COMMUNITY DAY</h4>
+                                    <p class="text-gray-300 text-sm mb-4">
+                                        Certificate of Participation for active and valuable contribution to the exchange of knowledge and ideas at the 
+                                        **Google Cloud Community Day Kochi 2025** event.
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mb-4 text-xs font-arcade">
+                                        <span class="bg-neon-cyan/20 text-neon-cyan px-2 py-1 border border-neon-cyan">GOOGLE CLOUD</span>
+                                        <span class="bg-neon-cyan/20 text-neon-cyan px-2 py-1 border border-neon-cyan">COMMUNITY DAY</span>
+                                        <span class="bg-neon-cyan/20 text-neon-cyan px-2 py-1 border border-neon-cyan">KOCHI 2025</span>
+                                    </div>
+                                    <a href="assets/Google Cloud Community Certificate.pdf" target="_blank" class="text-neon-cyan hover:text-neon-pink font-arcade text-sm inline-flex items-center">
+                                        VIEW CERTIFICATE (PDF) <span class="ml-2">&gt;&gt;</span>
+                                    </a>
+                                </div>
+            
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="projects" class="py-16 border-t-8 border-gray-800">
+                        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <h3 class="text-3xl font-arcade text-center mb-12 text-neon-cyan neon-text-cyan">:: 04: PROJECTS // ARCADE HIGHSCORES ::</h3>
+                            
+                            <div class="grid md:grid-cols-1 gap-8 max-w-2xl mx-auto">
+            
+                                <div class="bg-gray-900 p-6 rounded-xl border-4 border-neon-green shadow-neon-green hover:shadow-neon-green/80 transition duration-300">
+                                    <h4 class="text-xl font-arcade mb-3 text-neon-green">EAT'EM BALLS</h4>
+                                    <p class="text-gray-300 text-sm mb-4">
+                                        A classic arcade maze game built using the Python Turtle module. Features player movement, dot consumption, and ghost AI.
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mb-4 text-xs font-arcade">
+                                        <span class="bg-neon-green/20 text-neon-green px-2 py-1 border border-neon-green">PYTHON</span>
+                                        <span class="bg-neon-green/20 text-neon-green px-2 py-1 border border-neon-green">TURTLE GRAPHICS</span>
+                                        <span class="bg-neon-green/20 text-neon-green px-2 py-1 border border-neon-green">GAME DEV</span>
+                                    </div>
+                                    <a href="Pac man.py" target="_blank" class="text-neon-green hover:text-neon-pink font-arcade text-sm inline-flex items-center">
+                                        VIEW CODE (PY) <span class="ml-2">&gt;&gt;</span>
+                                    </a>
+                                </div>
+            
+                            </div>
+                        </div>
+                    </section>
+            
+                    <section id="contact" class="py-16 border-t-8 border-gray-800">
+                        <div class="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                            <h3 class="text-3xl font-arcade mb-6 text-neon-cyan neon-text-cyan">:: 05: CONTACT // HIRE ME ::</h3>
+                            <p class="text-lg text-neon-green mb-8">
+                                Initiate a project request or discuss a collaboration. Submit your details below.
+                            </p>
+            
+                            <div class="bg-gray-900 p-8 rounded-xl border-4 border-neon-pink shadow-neon-pink">
+                                <form class="space-y-4">
+                                    <input type="text" placeholder="NAME (MAX 8 CHARS)" class="w-full p-3 rounded-md bg-gray-800 border-2 border-neon-cyan text-neon-cyan font-arcade text-sm placeholder-gray-500 focus:ring-4 focus:ring-neon-cyan/50" required>
+                                    <input type="email" placeholder="ACCESS KEY (EMAIL)" class="w-full p-3 rounded-md bg-gray-800 border-2 border-neon-pink text-neon-pink font-arcade text-sm placeholder-gray-500 focus:ring-4 focus:ring-neon-pink/50" required>
+                                    <textarea placeholder="MESSAGE INPUT" rows="5" class="w-full p-3 rounded-md bg-gray-800 border-2 border-neon-green text-neon-green font-arcade text-sm placeholder-gray-500 focus:ring-4 focus:ring-neon-green/50" required></textarea>
+                                    
+                                    <button type="submit" class="w-full arcade-btn bg-neon-cyan text-gray-900 border-4 border-gray-900 shadow-xl shadow-neon-cyan/50 hover:bg-neon-cyan/90 transition duration-150">
+                                        SEND TRANSMISSION
+                                    </button>
+                                </form>
+                                <p class="mt-4 text-neon-green font-arcade text-xs">
+                                    OR EMAIL: <a href="mailto:Shinesanthosh21424@gmail.com" class="text-neon-pink hover:underline">SHINESANTHOSH21424@GMAIL.COM</a>
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <footer class="bg-gray-900 border-t-4 border-neon-pink py-8">
+                        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-neon-pink font-arcade text-xs">
+                            <p>&copy; 2024 SHINE. GAME OVER.</p>
+                        </div>
+                    </footer>
+                </main>
+            </div>
+        </div>
+        
+        <div id="control-panel">
+            <div class="joystick-base cursor-grab">
+                <div class="joystick-knob bg-neon-pink shadow-neon-pink/50"></div>
+            </div>
+            
+            <div class="flex items-center space-x-6">
+                <a href="#home" class="nav-action-button bg-neon-green shadow-neon-green/80 hover:shadow-neon-green/90">
+                    <span class="font-arcade text-xs text-black">HOME</span>
+                </a>
+
+                <a href="#education" class="nav-action-button bg-arcade-orange shadow-shadow-arcade-orange/80 hover:shadow-shadow-arcade-orange/90">
+                    <span class="font-arcade text-xs text-black">EDU</span>
+                </a>
+                
+                <a href="#achievements" class="action-button bg-neon-cyan shadow-neon-cyan/80 hover:shadow-neon-cyan/90">
+                    <span class="font-arcade text-sm text-black">CERT</span>
+                </a>
+                
+                <a href="#projects" class="action-button bg-neon-pink shadow-neon-pink/80 hover:shadow-neon-pink/90">
+                    <span class="font-arcade text-sm text-black">PRO</span>
+                </a>
+
+                <a href="#contact" class="nav-action-button bg-neon-pink shadow-neon-pink/80 hover:shadow-neon-pink/90">
+                    <span class="font-arcade text-xs text-black">CNCT</span>
+                </a>
+            </div>
+            
+             <div class="joystick-base hidden sm:block cursor-grab">
+                <div class="joystick-knob bg-neon-cyan shadow-neon-cyan/50"></div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+```
